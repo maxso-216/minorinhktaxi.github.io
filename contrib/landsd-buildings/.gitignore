@@ -1,0 +1,15 @@
+/.cache/
+/.venv/
+__pycache__/
+*.pyc
+*.hki
+*.hkl
+*.hk3d
+*.zip
+*.writing
+*.creating
+/addon/island/packs/
+/addon/island/skyline/
+/addon/island/coverage.json
+/addon/island/coverage.tmp
+/addon/island/area.json

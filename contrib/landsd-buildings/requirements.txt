@@ -1,0 +1,6 @@
+numpy>=2
+Pillow>=11
+osmium>=4
+pyproj>=3.6
+shapely>=2
+playwright>=1.50,<2
