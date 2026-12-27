@@ -86,6 +86,7 @@ def attach(page, paths, test=False, quality="standard", keep_unmatched=False):
     if page.evaluate("navigator.onLine"):
         raise RuntimeError("Browser must be offline before opening any local files")
     code=(ADDON/"layer.js").read_text()
+    page.add_script_tag(content=(ADDON/"foundations.js").read_text())
     page.add_script_tag(content=code)
     panel=page.locator("#landmark-source")
     panel.evaluate("(el, name)=>el.dataset.quality=name",quality)

@@ -314,12 +314,14 @@
       this.active=new Set();this.ready=[];this.queue=[];this.loading=0;
       this.candidates=[];this.blocks=[];this.lastUpdate=-1e9;
       this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
+      this.walls=new LandsFoundations.Walls(gl,this.profile.sky+50);
       this.query=null;
       this.stats={bytes:0,drawn:0,models:0,reads:0,errors:0};
     }
     drop(c){
       const gl=this.gl;
       gl.deleteVertexArray(c.vao);gl.deleteBuffer(c.buffer);gl.deleteTexture(c.texture);
+      this.walls.free(c);c.edges=null;
       this.active.delete(c);
       this.stats.bytes-=c.bytes;c.bytes=0;
       c.vao=null;c.texture=null;c.buffer=null;c.level=-1;
@@ -389,11 +391,17 @@
           gl.bufferData(gl.ARRAY_BUFFER,geometry,gl.STATIC_DRAW);
           gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
           if(c.atlas){
+            const slots=[];
+            for(const {m,start,end} of c.model.models)
+              for(let i=start;i<end;i++)slots.push(m);
+            c.edges=LandsFoundations.perimeter(new Uint16Array(geometry),null,slots,project,c.model.base,c.model.size);
             gl.enableVertexAttribArray(2);
             gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,12,0);
             gl.vertexAttribPointer(1,2,gl.HALF_FLOAT,false,12,8);
             gl.vertexAttribPointer(2,1,gl.UNSIGNED_SHORT,false,12,6);
           }else{
+            if(!c.model.batched)
+              c.edges=LandsFoundations.perimeter(new Float32Array(geometry,0,c.n*3),null,[c.model],project);
             gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
             gl.vertexAttribPointer(1,2,c.uv?gl.FLOAT:gl.UNSIGNED_SHORT,!c.uv,0,c.n*12);
           }
@@ -419,7 +427,7 @@
       }
       bitmap.close();c.busy=false;
     }
-    draw(renderer){
+    draw(renderer,data){
       const gl=this.gl, pipe=this.pipe;
       if(gl.getParameter(gl.CURRENT_PROGRAM)!==renderer.program)return;
       const eye=gl.getUniform(renderer.program,renderer.u.uEye);
@@ -494,6 +502,7 @@
           }
           if(shown){submitted.add(m);detailed++}
         }
+        this.walls.draw(this.active,data,matrix,eye,inView,badge.dataset);
       }finally{
         if(check)gl.endQuery(gl.ANY_SAMPLES_PASSED);
         gl.bindVertexArray(oldVAO);gl.bindBuffer(gl.ARRAY_BUFFER,oldBuffer);
@@ -507,7 +516,7 @@
       badge.dataset.detailed=String(detailed);
       badge.dataset.visible=String(submitted.size);
       badge.dataset.resident=String(this.active.size);
-      badge.dataset.mib=(this.stats.bytes/1048576).toFixed(1);
+      badge.dataset.mib=((this.stats.bytes+this.walls.bytes)/1048576).toFixed(1);
       badge.dataset.pending=String(this.queue.length+this.ready.length+this.loading);
       badge.dataset.reads=String(this.stats.reads);
     }
@@ -561,7 +570,7 @@
       if(enabled&&mesh?.district&&!depth&&!this.orthoHeight){
         try{
           if(!layer||layer.gl!==this.gl)layer=new Buildings(index,this.gl);
-          layer.draw(this);
+          layer.draw(this,mesh.district.data);
         }catch(e){enabled=false;label();fail(e)}
       }
       return out;
