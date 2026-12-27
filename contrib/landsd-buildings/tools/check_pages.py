@@ -118,7 +118,7 @@ def run(hillside):
             page.mouse.down()
             page.mouse.move(169,82)
             page.mouse.up()
-            page.wait_for_function("Number(document.querySelector('#landsdToggle').dataset.foundationTriangles)>0",
+            page.wait_for_function("Number(document.querySelector('#landsdToggle').dataset.terrainVertices)>0",
                                    timeout=45000)
         page.wait_for_timeout(10000)
         first=page.evaluate("""() => ({
@@ -129,8 +129,8 @@ def run(hillside):
           resident:document.querySelector('#landsdToggle').dataset.resident,
           pending:document.querySelector('#landsdToggle').dataset.pending,
           reads:document.querySelector('#landsdToggle').dataset.reads,
-          foundationTriangles:document.querySelector('#landsdToggle').dataset.foundationTriangles,
-          maxGapMetres:document.querySelector('#landsdToggle').dataset.maxGapMetres,
+          terrainVertices:document.querySelector('#landsdToggle').dataset.terrainVertices,
+          terrainReady:document.querySelector('#landsdToggle').dataset.terrainReady,
           buildCalls:document.querySelector('#landsdToggle').dataset.buildCalls,
           buildingTests:document.querySelector('#landsdToggle').dataset.buildingTests,
           worldUpdates:document.querySelector('#landsdToggle').dataset.worldUpdates,
@@ -138,12 +138,13 @@ def run(hillside):
           error:document.querySelector('#landsdToggle').dataset.error||null,
           webgl:document.querySelector('#scene').getContext('webgl2').getError()
         })""")
+        if first["terrainReady"]!="true":raise AssertionError("Terrain data did not load")
         if first["error"] or int(first["drawn"])<1 or first["webgl"]!=0:
             raise AssertionError("Government building layer did not render "+str(first))
         if int(first.get("replaced") or 0)<1:
             raise AssertionError("No matched simulator building was replaced "+str(first))
-        if hillside and int(first["foundationTriangles"])<1:
-            raise AssertionError("No hillside foundations submitted")
+        if hillside and int(first["terrainVertices"])<1:
+            raise AssertionError("No terrain samples applied")
         screenshot=ROOT.parent/".cache"/("pages-hill.png" if hillside else "pages-demo.png")
         screenshot.parent.mkdir(exist_ok=True)
         page.screenshot(path=str(screenshot),timeout=45000)

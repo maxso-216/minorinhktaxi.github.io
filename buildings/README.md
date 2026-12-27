@@ -17,28 +17,26 @@ triangles and 2,927 independently loadable web tiles. Those tiles occupy about
 geometry tiles it needs. Higher-resolution material tiles load as the taxi
 approaches. No local server, file picker or add-on installation is needed.
 
-The page is a scenery preview. The simulator keeps its own ground, roads,
-collisions and vehicle behaviour. The layer adds concrete retaining
-walls beneath exposed lower edges of surveyed façades. It samples the loaded
-Island terrain and pavements at intervals of up to 1.25 m, then extends
-the foundation below ground. Separate geometry preserves the original
-photographs, windows and rooflines. The simulator's native buildings remain
-until an overlapping survey mesh is ready.
+## Hillside terrain
 
-The placement is an approximation. Water, roads, known raised plots and
-drops over 32 m are excluded to limit false walls. For a gap taller than
-1.25 m the surrounding ground must vary by at least 3 m over a 40 m area.
-This keeps open arcades clear along level streets. Missing ground tiles
-are retried as the simulator streams them. Some overhangs, steep podiums,
-survey openings or mismatched footprints can still show gaps or clipping.
-These walls are visual only. Press F8 to compare with the original scenery.
+The demo uses a 4.34 MB file of elevations from the Lands Department
+TERRAIN(TB) meshes on the same 190 sheets as the buildings. The renderer
+refines the existing ground near buildings with two-metre samples. It
+fades changes out near walking routes and pavements. Surface adjustments
+are limited to a three-metre rise. No foundation walls are generated.
+
+Road geometry, vehicle heights, collisions, survey buildings and openings
+retain their original positions. The terrain adjustment is visual only.
+Some steep slopes, tunnels and elevated structures can still have gaps
+or clipping. F8 restores the original scenery and terrain. If the terrain
+file is unavailable the game keeps its native ground.
 
 For a hillside view, open [Pok Fu Lam Road](../full.html?buildings=1#road=1071,13),
 start driving and drag the camera to look toward the uphill pavement.
 
 ## Attribution
 
-The buildings and photographs come from the HKSAR Government, Lands Department,
+The buildings, terrain and photographs come from the HKSAR Government, Lands Department,
 via CSDI. The Government and relevant organisations retain all IP rights in
 the data and copies. The boundary comes from OpenStreetMap. See
 [survey credits and conditions](CREDITS.md) before redistributing the page
@@ -63,10 +61,21 @@ Then run
     .venv/bin/python contrib/landsd-buildings/tools/pack_web.py --jobs 4
 
 The destination directory must be new. Use `--out` to build a separate
-copy when the current demo data is present. To run the offline checks,
+copy when the current demo data is present.
+
+To rebuild the terrain after packing buildings, use the catalogue cache
+containing the matching .models and full survey archives. The downloader
+checks the ZIP entries against their CRCs and skips photographs. Run from
+the Pages checkout with Node.js 20 or later and Python installed.
+
+    python3 contrib/landsd-buildings/tools/fetch_terrain.py ../.cache/island
+    node contrib/landsd-buildings/tools/pack_terrain.cjs ../.cache/island/terrain
+
+The renderer reads the resulting hills.bin from the desktop add-on directory.
+For the offline checks,
 use Node.js and Playwright with Chromium installed.
 
-    node contrib/landsd-buildings/tools/check_foundations.cjs
+    node contrib/landsd-buildings/tools/check_terrain.cjs
     .venv/bin/python contrib/landsd-buildings/tools/check_pages.py --hillside
     .venv/bin/python contrib/landsd-buildings/tools/check_pages.py
 

@@ -86,7 +86,17 @@ def attach(page, paths, test=False, quality="standard", keep_unmatched=False):
     if page.evaluate("navigator.onLine"):
         raise RuntimeError("Browser must be offline before opening any local files")
     code=(ADDON/"layer.js").read_text()
-    page.add_script_tag(content=(ADDON/"foundations.js").read_text())
+    page.add_script_tag(content=(ADDON/"terrain.js").read_text())
+    hills=ADDON/"hills.bin"
+    if hills.is_file() and survey_area(paths):
+        page.evaluate("""() => {
+          const input=document.createElement('input');
+          input.id='island-heights';input.type='file';input.hidden=true;
+          document.body.appendChild(input);
+        }""")
+        upload=page.locator("#island-heights")
+        upload.set_input_files(hills)
+        upload.evaluate("el=>{const file=el.files[0];el.remove();return LandsTerrain.load(file)}")
     page.add_script_tag(content=code)
     panel=page.locator("#landmark-source")
     panel.evaluate("(el, name)=>el.dataset.quality=name",quality)

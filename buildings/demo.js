@@ -58,7 +58,7 @@
   status.append(document.createTextNode('香港地政總署 3D 建築 · '),sourceLink);
   host.append(status);
   const message=t=>{status.dataset.message=t;sourceLink.previousSibling.textContent='香港地政總署 3D 建築 · '+t+' · '};
-  let index=null,layer=null,failed=false,enabled=true,loadStart=false,terrainWorld=null;
+  let index=null,layer=null,failed=false,enabled=true,loadStart=false;
   const fail=err=>{
     if(failed)return;
     control.dataset.error=String(err?.message||err);
@@ -246,7 +246,6 @@
       this.ready=[];this.queue=[];this.loading=0;this.active=new Set();
       this.last=0;this.reads=0;this.drawn=0;this.errors=0;
       this.dirty=new Set();this.refreshPending=false;
-      this.walls=new LandsFoundations.Walls(gl,config.sky+60);
       this.ext=gl.getExtension('EXT_texture_filter_anisotropic');this.bytes=0;
     }
     refreshNative(tile){
@@ -274,7 +273,7 @@
       if(c.buffer)gl.deleteBuffer(c.buffer);
       if(c.ebo)gl.deleteBuffer(c.ebo);
       if(c.texture)gl.deleteTexture(c.texture);
-      this.walls.free(c);c.edges=null;this.bytes-=c.bytes;
+      this.bytes-=c.bytes;
       this.refreshNative(c.tile);
       this.active.delete(c);c.vao=c.buffer=c.ebo=c.texture=null;c.level=-1;c.bytes=0;
       this.idx.matches=new WeakMap();
@@ -348,10 +347,6 @@
       c.busy=false;
       if(c.want<level){bitmap.close();return}
       if(!c.vao){
-        const slots=[];
-        for(const m of c.tile.models)
-          for(let i=0;i<m.materials;i++)slots.push(m);
-        c.edges=LandsFoundations.perimeter(mesh.vertices,mesh.indices,slots,project,c.tile.rawBase,c.tile.rawSize);
         c.geom=mesh.vertices.byteLength+mesh.indices.byteLength;
         c.vao=gl.createVertexArray();gl.bindVertexArray(c.vao);
         c.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c.buffer);
@@ -405,7 +400,6 @@
           gl.drawElements(gl.TRIANGLES,c.count,gl[c.type],0);
           drawn++;models+=tile.models.length;
         }
-        this.walls.draw(this.active,terrainWorld?.data,matrix,eye,inView,control.dataset);
       }finally{
         gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
         gl.bindTexture(gl.TEXTURE_2D,texture);gl.activeTexture(active);
@@ -414,7 +408,7 @@
       control.dataset.drawn=String(drawn);control.dataset.visible=String(models);
       control.dataset.resident=String(this.active.size);
       control.dataset.pending=String(this.queue.length+this.ready.length+this.loading);
-      control.dataset.mib=((this.bytes+this.walls.bytes)/1048576).toFixed(1);
+      control.dataset.mib=(this.bytes/1048576).toFixed(1);
       control.dataset.reads=String(this.reads);
       status.style.display='block';
       message((enabled?'HK 3D':'原遊戲建築')+' · '+
@@ -462,9 +456,17 @@
       control.dataset.buildingTests=String(buildingTests);
       try{return original.call(this,tile,data,...args)}finally{tile.buildings=originalBuildings}
     };
+    window.buildDistrictTile=LandsTerrain.wrap(window.buildDistrictTile,()=>enabled,control.dataset);
+    fetch(new URL('./contrib/landsd-buildings/addon/island/hills.bin',location.href),
+      {credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'})
+      .then(r=>{if(!r.ok)throw Error('Terrain HTTP '+r.status);return r.blob()})
+      .then(blob=>LandsTerrain.load(blob))
+      .then(()=>{
+        control.dataset.terrainReady='true';
+        if(enabled)for(const world of index.worlds)refresh(world);
+      }).catch(err=>console.warn('Using original Island terrain',err));
     DistrictWorld.prototype.update=function(renderer,position,force,...rest){
       worldUpdates++;control.dataset.worldUpdates=String(worldUpdates);
-      terrainWorld=this;
       index.worlds.add(this);
       if(!worldState.has(this)||worldState.get(this)!==enabled){
         worldState.set(this,enabled);refresh(this);force=true;

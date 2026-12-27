@@ -1,6 +1,6 @@
 # Optional Lands Department buildings for the full edition
 
-This local desktop prototype opens the published HK Taxi Simulator and draws Hong Kong Lands Department building models in the original street scene. The road network, driving controls, traffic and taxi jobs remain in the game. The fork’s Pages demo and desktop add-on share the retaining wall code in `addon/island/foundations.js`. It follows the original terrain beneath surveyed wall edges without changing driving heights. See the [web demo notes](../../buildings/README.md).
+This local desktop prototype opens the published HK Taxi Simulator and draws Hong Kong Lands Department building models in the original street scene. The road network, driving controls, traffic and taxi jobs remain in the game. The fork’s Pages demo and desktop add-on share `addon/island/terrain.js` and `hills.bin`. Full installations blend government hillside elevations into the existing ground without changing driving heights. See the [web demo notes](../../buildings/README.md).
 
 ## Try one sheet near Gloucester Road
 
@@ -50,4 +50,4 @@ In streaming mode a separate request client reads only exact public map and asse
 
 The [3D Visualisation Map (Individualised Models)](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1671676915450_88604/FeatureServer/0) is supplied by the Government of the Hong Kong Special Administrative Region, Lands Department via the [CSDI Portal](https://portal.csdi.gov.hk/). The Government and relevant organisations retain all intellectual property rights in the source data and copies. Review the [CSDI terms](https://portal.csdi.gov.hk/csdi-webpage/doc/TNC) and applicable dataset terms before distributing any data or derived packs. This project has no government endorsement.
 
-The coastline is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), supplied by [Geofabrik](https://download.geofabrik.de/asia/china/hong-kong.html) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The scripts download the sources locally. The Pages branch includes derived survey tiles under `buildings/data`.
+The coastline is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), supplied by [Geofabrik](https://download.geofabrik.de/asia/china/hong-kong.html) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The scripts download the sources locally. The Pages branch includes derived survey tiles under `buildings/data` and derived terrain heights in `addon/island/hills.bin`.

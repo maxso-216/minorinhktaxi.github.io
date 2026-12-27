@@ -1,11 +1,11 @@
 # Survey data and credits
 
-The building meshes and façade photographs on this page are derived from the
+The building meshes, terrain elevations and façade photographs on this page are derived from the
 **3D Visualisation Map (Individualised Models)**, provided by the Government of
 the Hong Kong Special Administrative Region, Lands Department through the
 [CSDI Portal](https://portal.csdi.gov.hk/). The Government, the Lands
 Department and relevant organisations retain all intellectual-property rights
-in these data and in all copies. The mesh positions and photographs have been
+in these data and in all copies. The terrain samples, mesh positions and photographs have been
 resampled and combined into browser-ready tiles for this simulation.
 
 This independent taxi simulation is not endorsed by the Government of the Hong
