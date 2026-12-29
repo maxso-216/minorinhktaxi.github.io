@@ -117,7 +117,134 @@
     stats.joins++;
   }
 
+  // Fleming Road. The textured handrail has its own mesh, separate
+  // from the drivable deck and its collision edges. Follow the deck
+  // profile up the north ramp and its widening east rim at Jaffe Road.
+  function flemingRail(buffer,layout) {
+    const copy=buffer.slice(0);
+    const [,n,count,x0,y0,z0,sx,sy,sz]=layout[1];
+    const offset=layout[0][1]*14+layout[0][2]*2;
+    const v=new Uint16Array(copy,offset,n*7);
+    const indices=new Uint16Array(copy,offset+n*14,count);
+    const width=sx+3.2;
+    layout[1][6]=width;
+    // Retire just the projecting faces of the old kerb. Its underside
+    // and the adjacent deck and supports stay in place.
+    const kerb=new Uint16Array(copy,layout[0][1]*14,layout[0][2]);
+    for(const [a,b] of [[1760,1776],[2327,2328],[4923,4924],[4984,4985],
+        [4994,4996],[5007,5007],[5066,5069]]) kerb.fill(0,3*a,3*(b+1));
+    // Detached last panel inside the new turn lane.
+    for(const i of [407,408,409,410,411,860,893,894,895]) indices.fill(0,i*3,i*3+3);
+    const rise=[[-2251.3,4.46],[-2246.75,4.72],[-2240,5.14],[-2236.55,5.37],
+      [-2229.78,5.88],[-2224.1,6.35],[-2218.4,6.99],[-2210.49,8.07],
+      [-2206,8.69],[-2200.3,9.37],[-2195.8,9.85]];
+    const rim=[[-2094.74,-550.88,7.34],[-2091.68,-550.36,7.06],
+      [-2087.07,-548.51,6.58],[-2083.93,-547.73,6.28],[-2080.2,-547.04,5.92],
+      [-2076.47,-546.35,5.56],[-2073.35,-545.69,5.27],[-2068.29,-544.53,4.84],
+      [-2065.15,-543.92,4.62]];
+    const at=(rows,z,k)=>{
+      let j=1;
+      while(j<rows.length-1 && z>rows[j][0]) j++;
+      const a=rows[j-1],b=rows[j];
+      return a[k]+(b[k]-a[k])*(z-a[0])/(b[0]-a[0]);
+    };
+    for(let i=0;i<v.length;i+=7) {
+      const x=x0+v[i]*sx/65535,y=y0+v[i+1]*sy/65535,z=z0+v[i+2]*sz/65535;
+      v[i]=Math.round((x-x0)*65535/width);
+      if(z>=-2251.3 && z<=-2195.8 && Math.abs(x+560.88-.113*(z+2240))<.25) {
+        const base=at(rise,z,1);
+        v[i+1]=Math.round((base+(y>base+.4 ? .8 : 0)-y0)*65535/sy);
+      } else if(z>=-2094.76 && z<-2079.9 && x>-552) {
+        // Spread the original panels along the actual edge. The
+        // physical wall already ends at the last point of this rim.
+        const end=-2094.74+(z+2094.74)*29.59/14.70;
+        const top=y>7.34-.1*(z+2094.74)+.4;
+        v[i]=Math.round((at(rim,end,1)-x0)*65535/width);
+        const foot=.17*fade((end+2094.74)/3);
+        v[i+1]=Math.round((at(rim,end,2)+(top ? .8 : -foot)-y0)*65535/sy);
+        v[i+2]=Math.round((end-z0)*65535/sz);
+      }
+    }
+    // The collision edges continue past the footbridge, but the
+    // textured rail is missing on both sides. Reuse the four pairs
+    // of endpoint vertices so the seams and texture coordinates meet.
+    const extra=[],faces=[];
+    const connect=(start,end,heights,reverse)=>{
+      let a=start;
+      for(let j=1;j<=heights.length+1;j++) {
+        const t=j/(heights.length+1);
+        const b=j>heights.length ? end : start.map((index,k)=>{
+          const p=v.slice(index*7,index*7+7),q=end[k]*7;
+          for(const h of [0,2,3]) p[h]=Math.round(p[h]+(v[q+h]-p[h])*t);
+          const height=heights[j-1]+(k ? (reverse ? .8 : .71) : 0);
+          p[1]=Math.round((height-y0)*65535/sy);
+          extra.push(...p);
+          return n+extra.length/7-1;
+        });
+        if(reverse) faces.push(a[0],b[1],a[1],a[0],b[0],b[1]);
+        else faces.push(a[0],a[1],b[1],a[0],b[1],b[0]);
+        a=b;
+      }
+    };
+    // Foot elevations follow the descending deck at each rail post.
+    connect([indices[896*3],indices[898*3+2]],[indices[900*3],indices[899*3+1]],
+      [9.96,9.91,9.86,9.81,9.74,9.67,9.60,9.52,9.42,9.31,9.21,9.10,8.97,
+        8.84,8.71,8.57,8.42,8.28,8.13,7.98,7.83,7.68,7.53,7.39,7.25,7.12],false);
+    connect([indices[644*3+1],indices[644*3]],[indices[889*3],indices[890*3]],
+      [9.41,9.31,9.20,9.07,8.94,8.81,8.66,8.51,8.35,8.19,8.03],true);
+    // Insert into the rail submesh only. Preserve the following mesh.
+    const out=new Uint16Array(copy.byteLength/2+extra.length+faces.length);
+    const old=new Uint16Array(copy),first=offset/2+v.length;
+    out.set(old.subarray(0,first));
+    out.set(extra,first);
+    out.set(indices,first+extra.length);
+    out.set(faces,first+extra.length+count);
+    out.set(old.subarray(first+count),first+extra.length+count+faces.length);
+    layout[1][1]+=extra.length/7;
+    layout[1][2]+=faces.length;
+    return out.buffer;
+  }
+
   function trim(buffer,layout,model) {
+    if(model.id==='I360021552207063A0' && buffer.byteLength===294232 &&
+        layout[0][1]===15204 && layout[1]?.[1]===2696 && layout[1][2]===2712)
+      return flemingRail(buffer,layout);
+    // At the eastbound merge the textured median continues through
+    // the asphalt in fragments. Keep the bridge soffit and pier. The
+    // continuous replacement in corridor.js also carries the collision.
+    if(model.id==='I341211644707063A0' && buffer.byteLength===195652 &&
+        layout[0][1]===11180 && layout[0][2]===11358) {
+      const copy=buffer.slice(0),indices=new Uint16Array(copy,11180*14,11358);
+      for(const [first,last] of [
+        [1260,1265],[1278,1289],[1310,1318],[1327,1373],[1391,1396],
+        [1403,1406],[1412,1416],[3639,3651],[3654,3668],[3675,3685],
+        [3700,3700],[3703,3703],[3708,3748]
+      ]) {
+        indices.fill(0,3*first,3*(last+1));
+        stats.panels+=last-first+1;
+      }
+      return copy;
+    }
+    // The first panel of Rumsey Street span 3 lands inside the edge
+    // stripe. Seat its concrete, coping and handrail on the surveyed
+    // parapet, blending back into the span before the next support.
+    if(model.id==='I331151634707063A0S3' && buffer.byteLength===78336 &&
+        layout.length===3 && layout[0][1]===2889) {
+      const copy=buffer.slice(0);
+      let offset=0;
+      for(const [,n,count,x0,,z0,sx,,sz] of layout) {
+        const v=new Uint16Array(copy,offset,7*n);
+        for(let i=0;i<v.length;i+=7) {
+          const x=x0+v[i]*sx/65535,z=z0+v[i+2]*sz/65535;
+          if(x<-2975.3 || x>-2901 || Math.abs(z+3075.12-.33*(x+2974.95))>1.2) continue;
+          const t=Math.min(1,(-2901-x)/68);
+          v[i]+=Math.round(.7*t*65535/sx);
+          v[i+2]-=Math.round(.55*t*65535/sz);
+        }
+        offset+=14*n+2*count;
+      }
+      return copy;
+    }
     // North Point eastbound. Three small pieces of the previous span's
     // nose stick up through the painted split, 10 m before the new nose.
     if(model.id==='I372851612407063A2S13' && buffer.byteLength===379824 &&

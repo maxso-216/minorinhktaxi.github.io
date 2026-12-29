@@ -169,6 +169,10 @@
   // the third lane and the median at the gantry.
   replace('1107',-3112.56,-3102.87);
 
+  // Western Harbour Crossing. The duplicate edge line cuts across the
+  // inbound lane before the ramp joins Connaught Road West.
+  replace('1109',-4237.12,-3157.3);
+
   // The westbound lanes move to the right above the rising exit. The
   // leftmost surveyed divider ran into the wall and the short dashes
   // on the opposite side started before the new lane had any width.
@@ -191,6 +195,33 @@
   replace('URSTUD18',-3328.6,-3152.62);
   replace('URSTUD18',-3329.49,-3149.1);
   replace('URSTUD8',-3352.41,-3159.72);
+
+  // The three stubs at the 4292 / 4820 merge give the angle and pitch
+  // of the stripes. Clip the whole run to both 1109 lines, including the
+  // corner around the parapet and speed sign at the wide end.
+  function mergeStripes() {
+    const main=[[-3349.91,-3181.99],[-3306.47,-3166.07],[-3290.66,-3160.7],
+      [-3275.14,-3155.7],[-3254.9,-3149.65]];
+    const ramp=[[-3336.04,-3176.4],[-3337,-3171.55],[-3337,-3167.68],
+      [-3299.04,-3160.13],[-3283.05,-3156.68],[-3269.02,-3153.34],[-3254.9,-3149.65]];
+    const phase=([x,z])=>.597*(x+3325.14)+z+3172.95;
+    function intersect(path,s) {
+      for(let i=1;i<path.length;i++) {
+        const a=path[i-1],b=path[i];
+        const t=(s-phase(a))/(phase(b)-phase(a));
+        if(t>=0 && t<=1) return a.map((v,k)=>v+t*(b[k]-v));
+      }
+    }
+    const stripes=[];
+    for(let i=-2;i<=15;i++) {
+      const pts=[intersect(main,i*4.08),intersect(ramp,i*4.08)];
+      stripes.push({lev:1,code:'1037',offset:0,pts});
+    }
+    return stripes;
+  }
+  replace('1037',-3316.67,-3169.83);
+  replace('1037',-3320.9,-3171.39);
+  replace('1037',-3325.14,-3172.95,...mergeStripes());
 
   // Connaught Road West has its own paint below the flyover. Keep the
   // two-lane centre line and remove the overlapping upper-deck outlines.
@@ -285,7 +316,7 @@
       Array.from(tile.roads || []).some(r => r.id === 4973 || r.id === 5318);
   }
   function marked(tile) {
-    return canal(tile) || (tile.j===-25 && (tile.i===-25 || tile.i===-27 || tile.i===-28)) ||
+    return canal(tile) || (tile.j===-25 && [-34,-28,-27,-26,-25].includes(tile.i)) ||
       (tile.i===8 && tile.j>=-27 && tile.j<=-25) ||
       (tile.i===14 && tile.j===-29) || (tile.i===10 && tile.j===-28) ||
       (tile.i >= 38 && tile.i <= 43 && tile.j >= -20 && tile.j <= -17 &&
@@ -442,12 +473,8 @@
     [-3368.58,-3150.38,12.57038],[-3368.54,-3152.24,12.58129],[-3368.89,-3152.45],[-3369.17,-3152.86],
     [-3372.61,-3153.14],[-3375.09,-3153.5],[-3380.4,-3154.08],[-3385.72,-3154.65],
     [-3391.03,-3155.23]]);
-  shoulder([[-3406.98,-3156.95],[-3412.29,-3157.53],[-3415.39,-3157.8,10.58035],[-3418.49,-3158.08,10.43404],
-    [-3419.69,-3157.82,10.42454],[-3418.88,-3157.2,10.42412],[-3418.48,-3156.58,10.42379],[-3418.23,-3154.72,10.42282],
-    [-3417.27,-3154.1,10.42194],[-3416.63,-3153.91,10.4211],[-3416.24,-3153.7,10.42113],[-3420.72,-3154.08,10.41815],
-    [-3425.2,-3154.46,10.42517],[-3429.69,-3154.85,10.4548],[-3434.17,-3155.23,10.5017],[-3432.13,-3156.92,10.52941],
-    [-3430.55,-3157.82,10.54849],[-3429.02,-3158.44,10.56587],[-3428.49,-3159.06,10.57562],[-3433.63,-3159.54],
-    [-3438.77,-3160.03]]);
+  // The next shoulder at Queen Street is rebuilt with the two lower
+  // carriageways in corridor.js. Moving it alone leaves a gap below.
   // Restore the missing right lane next to the yellow transverse bars.
   shoulder([[-3516.79,-3177.83],[-3511.64,-3177.28],[-3506.5,-3176.73,14.61893],[-3504.68,-3173.23,14.50495],
     [-3504.76,-3173.17,14.50212],[-3500.84,-3172.79],[-3496.92,-3172.41],[-3493,-3172.03,13.97492],
@@ -548,8 +575,7 @@
   // outer corner a few millimetres clear of its chord, then ease the
   // adjacent interior vertices away from the new boundary.
   for (const [x,z,mm] of [[-4145.4,-3163.76,62],[-4145.58,-3154,28],[-4150.17,-3152.4,28],[-4148.77,-3154,17],
-    [-3504.68,-3173.23,2],[-3367.69,-3149.76,80],[-3416.24,-3153.7,3],[-3416.63,-3153.91,6],
-    [-3417.27,-3154.1,2],[-3368.58,-3150.38,108],
+    [-3504.68,-3173.23,2],[-3367.69,-3149.76,80],[-3368.58,-3150.38,108],
     [849.67,-2689.66,4],[972.48,-2903.9,158],
     [4917,-2140.9,86],[4919.86,-2139.28,64],[4970.18,-2128.3,5],
     [4970.09,-2128.2,9],[5084.1,-2148.83,7],[5069.41,-2138.75,7],
@@ -571,8 +597,6 @@
     [847.836,-2689.5,846.78132,-2691.61103,14.19373],[848.586,-2691.543,848.08173,-2692.20397,14.22992],
     [848.522,-2690.45,847.51384,-2691.95798,14.22643],[845.219,-2690.024,844.86054,-2690.81677,14.06645],
     [848.439,-2692.251,848.3957,-2692.34387,14.23143],[830.782,-2685.128,830.70354,-2685.3615,13.04957],
-    [-3427.24,-3157.455,-3426.8558,-3159.09322,10.49137],[-3420.195,-3155.913,-3420.17268,-3158.44291,10.43271],
-    [-3422.84,-3155.679,-3422.54786,-3158.77656,10.44098],
     [-4142.502,-3156.206,-4142.52569,-3156.19914,12.94992],[-4143.956,-3154.323,-4141.83828,-3155.22837,12.93434],
     [-4143.548,-3157.206,-4143.548,-3157.206,12.94203],[-4143.86,-3156.708,-4143.15145,-3156.42456,12.94041],
     [3493.395,-3289.146,3493.472,-3289.249,9.483],
@@ -588,18 +612,33 @@
   // kerb tests and paint clipping. Match the exact vertices of the upper
   // deck so ramps passing directly below it retain their original shape.
   const deckTiles = new Set(['-37/-24','-36/-24','-33/-25','-28/-25','-27/-25',
-    '-14/-18','6/-22','6/-21','7/-23','7/-22','8/-25',
+    '-19/-24','-14/-18','6/-22','6/-21','7/-23','7/-22','8/-25',
     '10/-28','14/-29','16/-30','17/-30','19/-30','20/-30','27/-26','28/-26',
     '33/-21','38/-17','39/-17','41/-20','43/-20']);
   const shortRails = new Set([[-3505.05,-3172.22],[-3500.68,-3171.76],[-3496.3,-3171.3],
     [889.26,-2748.04],[892.1,-2750.84],[894.91,-2753.7],
     [898.19,-2757.44]].map(p=>rimKey(...p)));
+  const oldApproachRails = new Set([
+    // At the foot of 4292 the replacement follows the narrow island
+    // in corridor.js instead of these two rails straddling the kerb.
+    [-3487.42,-3177.83],[-3491.77,-3178.35],
+    [-3496.12,-3178.88],[-3498.4,-3180.72],[-3494.09,-3180.67],
+    [-3489.78,-3180.62],[-3485.47,-3180.57],
+    // At 261634 one detached run crosses the hatch onto 261631.
+    // The shorter run opposite cuts into the retaining wall of 261635.
+    [-2334.46,-2993.69],[-2330.11,-2993.12],[-2325.76,-2992.54],
+    [-2319.5,-2999.81],[-2316.09,-2999.38],[-2311.93,-2998.44]
+  ].map(p=>rimKey(...p)));
   function deck(tile,cells) {
     if (!deckTiles.has(tile.i+'/'+tile.j)) return;
     const points = new Map(), edges = [], faces = [];
     // Cell lists contain independent copies extending across tile seams.
     const edgeSet = new Set(tile.edges), faceSet = new Set(tile.triangles);
-    const keep = e => e.lev !== 1 || e.k !== 0 || !shortRails.has(rimKey(e.a[0],e.a[2]));
+    const keep = e => {
+      if (e.k !== 0) return true;
+      const id = rimKey(e.a[0],e.a[2]);
+      return !(e.lev === 1 && shortRails.has(id) || e.lev === 0 && oldApproachRails.has(id));
+    };
     if (tile.fences) tile.fences = tile.fences.filter(keep);
     for (const cell of cells.values()) {
       if (cell.fence) cell.fence = cell.fence.filter(keep);

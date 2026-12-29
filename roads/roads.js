@@ -36,17 +36,21 @@
     stats.corridor = corridor?.stats;
     window.readGrid = function(bytes, objects, core) {
       const result = read.call(this,bytes,objects,core);
+      if (core) corridor?.profile(result);
       if (!core && result[0]?.i === -13 && result[0]?.j === 9)
         repairs.loop(result[0],result[1],result[2]);
       if (!core && result[0]?.i === 9 && result[0]?.j === -27)
         bypass?.portal(result[0],result[1],result[2]);
       if (!core && result[0]) {
         window.HKFlyovers?.deck?.(result[0],result[1]);
-        corridor?.prepare(result[0],result[1],result[2],result[5]);
+        corridor?.prepare(result[0],result[1],result[2],result[5],result[3]);
       }
       return result;
     };
     window.islandUpload = function(gl, buffer, layout, model, ...args) {
+      // Fleming Road needs a wider coordinate range for its east rail.
+      // Keep the source layout intact across tile reloads.
+      if(model.id==='I360021552207063A0') layout=layout.map(row=>row.slice());
       return upload.call(this,gl,repairs.trim(buffer,layout,model),layout,model,...args);
     };
   }

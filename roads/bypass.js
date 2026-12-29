@@ -531,6 +531,13 @@
   }
 
   function lane(road,s,offset) {
+    // Pedder Street eastbound has separate routing paths for the two
+    // lanes. Keep 3916 to the right of the double white divider and
+    // blend into the original approach paths at both portals.
+    if(road.id===3916) {
+      const centre=-.51+.32*smooth((s-31)/41)-.15*smooth((s-87)/38);
+      return lerp(offset,centre,smooth(Math.min(s,road.total-s)/20));
+    }
     const lookup=routes.get(road);
     if (!lookup) return offset;
     const [{centre,width,weight},index]=lookup(s);
