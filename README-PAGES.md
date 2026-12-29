@@ -18,3 +18,16 @@ for a hillside start. Use F8 to compare the two building layers.
 
 The survey terms and attribution travel with the published pages in
 buildings/CREDITS.md.
+
+## Hong Kong Island roads
+
+Both editions load the road fixes in `roads/`. Press **F6** during a drive
+or [start with coordinates visible](./full.html?buildings=1&coords=1#road=5741,205).
+For a road report, include the top readout in your screenshot. It shows the
+current road ID and distance along it, map coordinates, height and heading.
+Use the displayed `#road=ID,distance` at the end of the URL to revisit the spot.
+Keep the minus sign for the reverse direction on a two-way road.
+
+Press **F7** to compare the road surface, markings and flyover rendering.
+Geometry and collision repairs remain active during the comparison.
+Load [the original road layout](./full.html?roads=0) to disable those repairs too.
